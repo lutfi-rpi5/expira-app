@@ -1,0 +1,37 @@
+{
+  "name": "expira",
+  "version": "1.0.0",
+  "description": "Expira - Sistem Peringatan Masa Kadaluarsa Produk Makanan dan Minuman untuk UMKM",
+  "main": "index.js",
+  "scripts": {
+    "migrate": "npx prisma migrate dev --name init --schema=src/prisma/schema.prisma",
+    "migrate-seed": "npx prisma migrate dev --name init --schema=src/prisma/schema.prisma && node src/prisma/seed.js",
+    "deploy": "npx prisma migrate deploy --schema=src/prisma/schema.prisma",
+    "generate": "npx prisma generate --schema=src/prisma/schema.prisma",
+    "reset-db": "npx prisma migrate reset --schema=src/prisma/schema.prisma --force",
+    "studio": "npx prisma studio --schema=src/prisma/schema.prisma",
+    "seed": "node src/prisma/seed.js",
+    "dev": "nodemon index.js",
+    "start": "node index.js",
+    "test": "node --test",
+    "mqtt-check": "node src/utils/mqtt-check.js"
+  },
+  "keywords": ["iot", "expiry", "umkm", "esp32", "mqtt"],
+  "author": "Muhammad Lutfi Nur Anendi",
+  "license": "ISC",
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "ejs": "^3.1.10",
+    "express": "^4.21.1",
+    "express-session": "^1.18.1",
+    "mqtt": "^5.10.1",
+    "socket.io": "^4.8.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.7",
+    "prisma": "^5.22.0"
+  }
+}

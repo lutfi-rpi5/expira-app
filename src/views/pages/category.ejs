@@ -1,0 +1,70 @@
+<%- include('../partials/head', { title: 'Category' }) %>
+<%- include('../partials/sidebar', { active: 'category', user }) %>
+<div class="lg:pl-[260px] min-h-screen flex flex-col">
+<%- include('../partials/navbar', { title: 'Category', subtitle: 'Kelompok produk dan sub kelompoknya', user }) %>
+<main class="p-4 lg:p-6 max-w-6xl w-full mx-auto space-y-4">
+  <% if (success) { %>
+  <div class="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-sm font-semibold flex items-center gap-2">
+    <%- include('../partials/icon', { name: 'check', cls: 'w-5 h-5 text-emerald-600' }) %> Kategori tersimpan.
+  </div>
+  <% } %>
+  <% if (error) { %>
+  <div class="rounded-xl bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 text-sm font-semibold"><%= error %></div>
+  <% } %>
+
+  <form method="POST" action="/category" class="card p-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <div class="field">
+      <label for="c_name">Nama kategori / sub</label>
+      <input id="c_name" name="name" required placeholder="cth: Minuman / Teh" class="input" />
+    </div>
+    <div class="field">
+      <label for="c_parent">Posisi</label>
+      <select id="c_parent" name="parentId" class="input">
+        <option value="">Kategori utama</option>
+        <% categories.forEach(c => { %><option value="<%= c.id %>">Sub dari <%= c.name %></option><% }) %>
+      </select>
+      <p class="hint">Pilih "Sub dari …" untuk membuat sub kategori.</p>
+    </div>
+    <div class="field">
+      <label for="c_icon">Ikon</label>
+      <select id="c_icon" name="icon" class="input">
+        <% const iconOpts = [['box','Kemasan / dus'],['cookie','Makanan ringan'],['cup','Minuman'],['bag','Snack / kantong'],['cart','Sembako / belanja'],['pill','Obat'],['smile','Bayi & anak'],['home','Rumah tangga'],['tag','Lainnya']]; %>
+        <% iconOpts.forEach(o => { %><option value="<%= o[0] %>"><%= o[1] %></option><% }) %>
+      </select>
+    </div>
+    <div class="flex items-end gap-2">
+      <input name="color" type="color" value="#047857" title="Warna ikon" class="w-12 h-[42px] rounded-lg border border-stone-300 bg-white p-1 cursor-pointer" />
+      <button class="btn btn-brand flex-1">Tambah</button>
+    </div>
+  </form>
+
+  <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+    <% categories.forEach(c => { %>
+    <div class="card p-4">
+      <div class="flex items-center gap-3">
+        <span class="w-11 h-11 rounded-lg flex items-center justify-center text-white shrink-0" style="background:<%= c.color || '#047857' %>"><%- include('../partials/icon', { name: c.icon || 'tag', cls: 'w-6 h-6' }) %></span>
+        <div class="flex-1 min-w-0">
+          <p class="font-bold text-sm text-stone-900 truncate"><%= c.name %></p>
+          <p class="text-xs text-stone-500 tabular-nums"><%= (c._count && c._count.products) || 0 %> produk · <%= c.children.length %> sub</p>
+        </div>
+        <form method="POST" action="/category/<%= c.id %>/delete" onsubmit="return confirm('Hapus kategori ini beserta seluruh sub-nya?')">
+          <button class="w-9 h-9 rounded-lg hover:bg-rose-50 text-stone-400 hover:text-rose-600 flex items-center justify-center" title="Hapus kategori"><%- include('../partials/icon', { name: 'trash', cls: 'w-[18px] h-[18px]' }) %></button>
+        </form>
+      </div>
+      <div class="mt-3 space-y-1.5">
+        <% c.children.forEach(s => { %>
+        <div class="flex items-center justify-between gap-2 bg-stone-50 border border-stone-100 rounded-lg px-3 py-2 text-sm">
+          <span class="text-stone-700 truncate"><%= s.name %></span>
+          <form method="POST" action="/category/<%= s.id %>/delete" onsubmit="return confirm('Hapus sub kategori ini?')">
+            <button class="text-stone-400 hover:text-rose-600 text-xs font-bold px-1" title="Hapus sub">Hapus</button>
+          </form>
+        </div>
+        <% }) %>
+        <% if (!c.children.length) { %><p class="text-xs text-stone-400">Belum ada sub kategori.</p><% } %>
+      </div>
+    </div>
+    <% }) %>
+  </div>
+</main>
+</div>
+<%- include('../partials/scripts') %>

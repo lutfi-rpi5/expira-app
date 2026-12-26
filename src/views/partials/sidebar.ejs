@@ -1,0 +1,41 @@
+<div id="sidebarOverlay" class="fixed inset-0 bg-black/50 z-30 hidden lg:hidden"></div>
+
+<aside id="sidebar" class="fixed top-0 left-0 h-full w-[260px] bg-white border-r border-stone-200 z-40 flex flex-col transition-transform duration-300 -translate-x-full lg:translate-x-0">
+  <div class="flex items-center gap-3 px-5 h-16 border-b border-stone-100">
+    <div class="w-10 h-10 rounded-lg bg-brand-700 flex items-center justify-center text-white text-xl font-extrabold">E</div>
+    <div>
+      <p class="font-extrabold text-lg leading-none text-stone-900">Expira</p>
+      <p class="text-[11px] text-stone-500 leading-none mt-1">Peringatan kadaluarsa warung</p>
+    </div>
+  </div>
+
+  <nav class="flex-1 overflow-y-auto p-3 space-y-1">
+    <a href="/dashboard" class="navlink <%= active==='dashboard'?'active':'' %>"><%- include('icon', { name: 'grid', cls: 'w-5 h-5' }) %> Dashboard</a>
+
+    <button id="masterToggle" type="button" class="w-full navlink justify-between <%= ['inventory','add-product','category'].includes(active)?'active':'' %>">
+      <span class="flex items-center gap-[.7rem]"><%- include('icon', { name: 'db', cls: 'w-5 h-5' }) %> Master Data</span>
+      <span id="masterChevron" class="transition-transform inline-flex"><%- include('icon', { name: 'chevron', cls: 'w-4 h-4' }) %></span>
+    </button>
+    <div id="masterSub" class="ml-5 pl-3 border-l border-stone-200 space-y-1 <%= ['inventory','add-product','category'].includes(active)?'':'hidden' %>">
+      <a href="/inventory" class="navlink sub <%= active==='inventory'?'active':'' %>"><%- include('icon', { name: 'list', cls: 'w-[18px] h-[18px]' }) %> Inventory</a>
+      <a href="/add-product" class="navlink sub <%= active==='add-product'?'active':'' %>"><%- include('icon', { name: 'plus', cls: 'w-[18px] h-[18px]' }) %> Add Product</a>
+      <a href="/category" class="navlink sub <%= active==='category'?'active':'' %>"><%- include('icon', { name: 'tag', cls: 'w-[18px] h-[18px]' }) %> Category</a>
+    </div>
+
+    <a href="/alarms" class="navlink <%= active==='alarms'?'active':'' %>"><%- include('icon', { name: 'clock', cls: 'w-5 h-5' }) %> Alarm Reminder</a>
+    <a href="/notifications" class="navlink <%= active==='notifications'?'active':'' %>"><%- include('icon', { name: 'bell', cls: 'w-5 h-5' }) %> Notifikasi</a>
+    <a href="/settings" class="navlink <%= active==='settings'?'active':'' %>"><%- include('icon', { name: 'gear', cls: 'w-5 h-5' }) %> Setting</a>
+  </nav>
+
+  <div class="p-3 border-t border-stone-100">
+    <div class="rounded-lg bg-brand-50 border border-brand-100 p-3">
+      <p class="text-xs font-bold text-brand-800">Cara pakai singkat</p>
+      <ol class="mt-1 text-xs text-stone-600 space-y-0.5 list-decimal list-inside">
+        <li>Scan barcode di menu Add Product.</li>
+        <li>Atur batas alarm di Alarm Reminder.</li>
+        <li>Pantau tabel merah di Dashboard.</li>
+      </ol>
+    </div>
+    <p id="mqttMini" class="mt-2 text-[11px] text-stone-400 px-1 truncate">Menghubungkan ke broker…</p>
+  </div>
+</aside>

@@ -1,0 +1,101 @@
+<%- include('../partials/head', { title: 'Alarm Reminder' }) %>
+<%- include('../partials/sidebar', { active: 'alarms', user }) %>
+<div class="lg:pl-[260px] min-h-screen flex flex-col">
+<%- include('../partials/navbar', { title: 'Alarm Reminder', subtitle: 'Batas pengingat per produk, kategori, atau semuanya', user }) %>
+<main class="p-4 lg:p-6 max-w-5xl w-full mx-auto space-y-4">
+  <% if (success) { %>
+  <div class="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-sm font-semibold flex items-center gap-2">
+    <%- include('../partials/icon', { name: 'check', cls: 'w-5 h-5 text-emerald-600' }) %> Alarm tersimpan dan langsung diperiksa.
+  </div>
+  <% } %>
+
+  <form method="POST" action="/alarms" id="alarmForm" class="card p-5 space-y-4">
+    <input type="hidden" name="editId" id="editId" />
+    <div>
+      <p class="font-bold text-sm text-stone-900" id="formTitle">Alarm baru</p>
+      <p class="text-xs text-stone-500 mt-0.5">Boleh pasang banyak alarm, seperti alarm di HP. Produk yang masuk batas akan memicu notifikasi dan bunyi ke alat.</p>
+    </div>
+    <div class="field">
+      <label for="target">Berlaku untuk</label>
+      <select id="target" name="target" class="input">
+        <option value="ALL">Semua produk di warung</option>
+        <optgroup label="Kategori tertentu">
+          <% categories.forEach(c => { %><option value="CATEGORY:<%= c.id %>"><%= c.name %></option><% }) %>
+        </optgroup>
+        <optgroup label="Sub kategori tertentu">
+          <% categories.forEach(c => { c.children.forEach(s => { %><option value="SUB:<%= s.id %>"><%= c.name %> / <%= s.name %></option><% }) }) %>
+        </optgroup>
+        <optgroup label="Satu produk tertentu">
+          <% products.forEach(p => { %><option value="PRODUCT:<%= p.id %>"><%= p.name %> (<%= p.gtin %> · <%= p.batch %>)</option><% }) %>
+        </optgroup>
+      </select>
+      <p class="hint" id="targetHint">Memantau: seluruh produk di warung.</p>
+    </div>
+    <div class="grid sm:grid-cols-2 gap-3">
+      <div class="field">
+        <label for="fUnit">Satuan waktu</label>
+        <select name="unit" id="fUnit" class="input"><option>HARI</option><option>MINGGU</option><option selected>BULAN</option></select>
+      </div>
+      <div class="field">
+        <label for="fVal">Batas (angka)</label>
+        <input name="value" id="fVal" type="number" min="1" max="120" value="1" class="input tabular-nums" />
+      </div>
+    </div>
+    <div class="flex gap-2">
+      <button class="btn btn-brand flex-1 !py-3" id="submitBtn">Pasang alarm</button>
+      <button type="button" id="resetBtn" class="btn btn-ghost">Batal edit</button>
+    </div>
+    <p class="hint">Contoh: "Semua produk" + 1 Bulan artinya semua produk yang sisa &le; 30 hari akan memicu alarm. Tambahkan lagi misal "Minuman" + 2 Minggu untuk batas lebih ketat.</p>
+  </form>
+
+  <div class="space-y-2.5">
+    <p class="text-xs font-bold text-stone-500 uppercase tracking-wide">Daftar alarm (<%= alarms.length %>)</p>
+    <% alarms.forEach(a => { %>
+    <% const scopeName = a.scope === 'ALL' ? 'Semua produk' : a.scope === 'CATEGORY' ? 'Kategori ' + ((a.category && a.category.name) || '') : a.scope === 'SUBCATEGORY' ? 'Sub ' + ((a.subCategory && a.subCategory.name) || '') : ((a.product && a.product.name) || 'Produk'); %>
+    <% const targetVal = a.scope === 'ALL' ? 'ALL' : a.scope === 'CATEGORY' ? 'CATEGORY:' + a.categoryId : a.scope === 'SUBCATEGORY' ? 'SUB:' + a.subCategoryId : 'PRODUCT:' + a.productId; %>
+    <div class="card p-4 flex flex-col sm:flex-row sm:items-center gap-3 <%= a.isActive ? '' : 'opacity-60' %>">
+      <span class="w-10 h-10 rounded-lg <%= a.isActive ? 'bg-brand-50 text-brand-700' : 'bg-stone-100 text-stone-400' %> hidden sm:flex items-center justify-center shrink-0"><%- include('../partials/icon', { name: 'clock', cls: 'w-5 h-5' }) %></span>
+      <div class="flex-1 min-w-0">
+        <p class="font-bold text-sm text-stone-900 truncate"><%= scopeName %></p>
+        <p class="text-xs text-stone-500 mt-0.5">Bunyi jika sisa &le; <span class="font-bold text-stone-700 tabular-nums"><%= a.value %> <%= a.unit %></span>
+          · <% if (a.isActive) { %><span class="font-bold text-emerald-700">Aktif</span><% } else { %><span class="font-bold text-stone-400">Mati</span><% } %>
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" class="btn btn-warn-soft !px-3.5 !py-2" data-edit="<%= a.id %>" data-target="<%= targetVal %>" data-val="<%= a.value %>" data-unit="<%= a.unit %>">Edit</button>
+        <form method="POST" action="/alarms/<%= a.id %>/toggle"><button class="btn btn-ghost !px-3.5 !py-2"><%= a.isActive ? 'Matikan' : 'Nyalakan' %></button></form>
+        <form method="POST" action="/alarms/<%= a.id %>/delete" onsubmit="return confirm('Hapus alarm ini?')"><button class="btn btn-danger-soft !px-3.5 !py-2">Hapus</button></form>
+      </div>
+    </div>
+    <% }) %>
+    <% if (!alarms.length) { %><div class="card p-6 text-center text-sm text-stone-400">Belum ada alarm. Buat yang pertama pada form di atas.</div><% } %>
+  </div>
+</main>
+</div>
+<%- include('../partials/scripts') %>
+<script>
+const target = document.getElementById('target');
+const hint = document.getElementById('targetHint');
+function syncHint(){ hint.textContent = 'Memantau: ' + target.options[target.selectedIndex].text + '.'; }
+target.addEventListener('change', syncHint); syncHint();
+
+const formTitle = document.getElementById('formTitle');
+const submitBtn = document.getElementById('submitBtn');
+const editId = document.getElementById('editId');
+document.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => {
+  editId.value = b.getAttribute('data-edit');
+  target.value = b.getAttribute('data-target');
+  document.getElementById('fVal').value = b.getAttribute('data-val');
+  document.getElementById('fUnit').value = b.getAttribute('data-unit');
+  formTitle.textContent = 'Ubah alarm';
+  submitBtn.textContent = 'Simpan perubahan';
+  syncHint();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}));
+document.getElementById('resetBtn').addEventListener('click', () => {
+  editId.value = ''; target.value = 'ALL';
+  document.getElementById('fVal').value = 1; document.getElementById('fUnit').value = 'BULAN';
+  formTitle.textContent = 'Alarm baru'; submitBtn.textContent = 'Pasang alarm';
+  syncHint();
+});
+</script>

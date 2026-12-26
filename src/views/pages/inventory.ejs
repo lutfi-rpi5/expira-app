@@ -1,0 +1,67 @@
+<%- include('../partials/head', { title: 'Inventory' }) %>
+<%- include('../partials/sidebar', { active: 'inventory', user }) %>
+<div class="lg:pl-[260px] min-h-screen flex flex-col">
+<%- include('../partials/navbar', { title: 'Inventory', subtitle: 'Semua produk dan stok di warung', user }) %>
+<main class="p-4 lg:p-6 max-w-7xl w-full mx-auto space-y-4">
+  <div class="card p-3.5 flex flex-col md:flex-row gap-2.5">
+    <div class="relative flex-1">
+      <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"><%- include('../partials/icon', { name: 'search', cls: 'w-[18px] h-[18px]' }) %></span>
+      <input id="q" placeholder="Cari nama, GTIN, batch, atau brand…" class="input !pl-10" autocomplete="off" />
+    </div>
+    <select id="fkat" class="input md:w-60">
+      <option value="">Semua kategori</option>
+      <% categories.forEach(c => { %><option value="<%= c.id %>"><%= c.name %></option><% }) %>
+    </select>
+    <a href="/add-product" class="btn btn-brand md:w-auto whitespace-nowrap"><%- include('../partials/icon', { name: 'plus', cls: 'w-4 h-4' }) %> Tambah produk</a>
+  </div>
+  <div class="card p-4 overflow-hidden">
+    <div class="tbl-scroll">
+    <table id="tblInv" class="display w-full">
+      <thead><tr><th>GTIN</th><th>Nama / Brand</th><th>Kategori</th><th>Batch</th><th>Expiry</th><th>Sisa</th><th>Qty</th><th>Aksi</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    </div>
+    <p class="hint mt-2">Hasil mencari otomatis saat Anda mengetik. Tabel diurut dari expiry terdekat.</p>
+  </div>
+</main>
+</div>
+<%- include('../partials/scripts') %>
+<script>
+let dt = null;
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function badge(s){
+  if (s <= 0) return '<span class="badge-sisa bg-rose-600 text-white">Lewat</span>';
+  if (s <= 7) return '<span class="badge-sisa bg-rose-50 text-rose-700 border border-rose-200">' + s + ' hari</span>';
+  if (s <= 30) return '<span class="badge-sisa bg-amber-50 text-amber-800 border border-amber-200">' + s + ' hari</span>';
+  return '<span class="badge-sisa bg-emerald-50 text-emerald-800 border border-emerald-200">' + s + ' hari</span>';
+}
+async function load(){
+  const q = document.getElementById('q').value, kat = document.getElementById('fkat').value;
+  let rows = [];
+  try { rows = await fetch('/api/products?q=' + encodeURIComponent(q) + '&category=' + encodeURIComponent(kat)).then(r => r.json()); } catch (e) { rows = []; }
+  if (dt) { dt.destroy(); dt = null; }
+  document.getElementById('rows').innerHTML = rows.map(p =>
+    '<tr><td class="font-mono text-xs">' + esc(p.gtin) + '</td>' +
+    '<td class="font-bold text-stone-900">' + esc(p.name) + '<br/><span class="font-normal text-stone-400 text-xs">' + esc(p.brand || '-') + '</span></td>' +
+    '<td class="text-xs text-stone-600">' + esc((p.category && p.category.name) || '-') + (p.subCategory ? ' / ' + esc(p.subCategory.name) : '') + '</td>' +
+    '<td class="text-xs font-mono">' + esc(p.batch) + '</td>' +
+    '<td class="text-xs whitespace-nowrap">' + new Date(p.expiryDate).toISOString().slice(0, 10) + '</td>' +
+    '<td>' + badge(p.sisaHari) + '</td>' +
+    '<td class="font-bold tabular-nums whitespace-nowrap">' + esc(p.quantity) + ' ' + esc(p.unit || '') + '</td>' +
+    '<td><button type="button" data-del="' + p.id + '" class="text-xs font-bold text-rose-600 hover:underline">Hapus</button></td></tr>'
+  ).join('');
+  if (window.jQuery && window.jQuery.fn && window.jQuery.fn.DataTable) {
+    dt = $('#tblInv').DataTable({ pageLength: 15, order: [[4, 'asc']], language: { search: 'Cari:', lengthMenu: 'Tampil _MENU_', info: '_START_-_END_ dari _TOTAL_', emptyTable: 'Tidak ada produk yang cocok.', paginate: { previous: '‹', next: '›' } } });
+  }
+  document.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => hapus(b.getAttribute('data-del'))));
+}
+async function hapus(id){
+  if (!confirm('Hapus produk ini dari inventory?')) return;
+  await fetch('/api/products/' + id, { method: 'DELETE' });
+  load();
+}
+let t = null;
+document.getElementById('q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(load, 300); });
+document.getElementById('fkat').addEventListener('change', load);
+load();
+</script>

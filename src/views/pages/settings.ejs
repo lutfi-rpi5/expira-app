@@ -1,0 +1,326 @@
+<%- include('../partials/head', { title: 'Setting' }) %>
+<%- include('../partials/sidebar', { active: 'settings', user }) %>
+<div class="lg:pl-[260px] min-h-screen flex flex-col">
+<%- include('../partials/navbar', { title: 'Setting', subtitle: 'Akun, toko, dan perangkat scan', user }) %>
+<main class="p-4 lg:p-6 max-w-4xl w-full mx-auto space-y-4">
+  <% if (force) { %>
+  <div class="rounded-xl bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3.5 text-sm font-semibold flex gap-2.5">
+    <span class="shrink-0 mt-0.5"><%- include('../partials/icon', { name: 'alert', cls: 'w-5 h-5' }) %></span>
+    <span>Anda masih memakai akun bawaan. Ganti username dan password di bawah sebelum memakai aplikasi.</span>
+  </div>
+  <% } %>
+  <% if (success === 'akun') { %>
+  <div class="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-sm font-semibold">Akun berhasil diperbarui.</div>
+  <% } %>
+  <% if (success === 'toko') { %>
+  <div class="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-sm font-semibold">Data toko berhasil disimpan.</div>
+  <% } %>
+  <% if (success === 'knowledge') { %>
+  <div class="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-sm font-semibold">Pengaturan master produk berhasil disimpan.</div>
+  <% } %>
+  <% if (error) { %>
+  <div class="rounded-xl bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 text-sm font-semibold"><%= error %></div>
+  <% } %>
+
+  <form method="POST" action="/settings/account" class="card p-5 sm:p-6 space-y-3.5">
+    <div class="flex items-center gap-2">
+      <p class="font-bold text-sm text-stone-900">Akun login</p>
+      <% if (mustChange) { %><span class="text-[11px] bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-full font-bold">Wajib diganti</span><% } %>
+    </div>
+    <div class="field">
+      <label for="s_user">Username</label>
+      <input id="s_user" name="username" value="<%= user.username %>" class="input" autocomplete="username" />
+    </div>
+    <div class="field">
+      <label for="s_pass">Password baru</label>
+      <input id="s_pass" name="password" type="password" placeholder="Minimal 6 karakter" autocomplete="new-password" class="input" />
+      <p class="hint">Kosongkan jika tidak ingin ganti password, cukup ganti username.</p>
+    </div>
+    <button class="btn btn-brand">Simpan akun</button>
+  </form>
+
+  <form method="POST" action="/settings/store" class="card p-5 sm:p-6 space-y-3.5">
+    <p class="font-bold text-sm text-stone-900">Toko dan notifikasi HP</p>
+    <div class="field">
+      <label for="s_store">Nama warung / toko</label>
+      <input id="s_store" name="storeName" value="<%= setting ? setting.storeName : '' %>" class="input" />
+    </div>
+    <div class="grid sm:grid-cols-2 gap-3.5">
+      <div class="field">
+        <label for="s_wa">Token WA (Fonnte / Wablas)</label>
+        <input id="s_wa" name="waToken" value="<%= setting && setting.waToken ? setting.waToken : '' %>" placeholder="Tempel token di sini" class="input input-mono" />
+      </div>
+      <div class="field">
+        <label for="s_wanum">Nomor WA tujuan</label>
+        <input id="s_wanum" name="waNumber" value="<%= setting && setting.waNumber ? setting.waNumber : '' %>" placeholder="cth: 6281234567890" class="input input-mono" />
+      </div>
+      <div class="field">
+        <label for="s_tg">Token Bot Telegram</label>
+        <input id="s_tg" name="telegramBotToken" value="<%= setting && setting.telegramBotToken ? setting.telegramBotToken : '' %>" placeholder="cth: 123456:ABC…" class="input input-mono" />
+      </div>
+      <div class="field">
+        <label for="s_tgchat">Chat ID Telegram</label>
+        <input id="s_tgchat" name="telegramChatId" value="<%= setting && setting.telegramChatId ? setting.telegramChatId : '' %>" placeholder="cth: 123456789" class="input input-mono" />
+      </div>
+    </div>
+    <button class="btn btn-brand">Simpan pengaturan</button>
+    <p class="hint">Token hanya tersimpan di database warung Anda. Pengiriman otomatis WA / Telegram diaktifkan pada tahap berikutnya.</p>
+  </form>
+
+  <div class="card p-5 sm:p-6 space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+      <div>
+        <p class="font-bold text-sm text-stone-900">Master produk (knowledge GTIN)</p>
+        <p class="text-xs text-stone-500 mt-0.5">Nama dan brand otomatis saat GTIN discan. Koreksi dari Add Product disimpan sebagai data terverifikasi.</p>
+      </div>
+      <span class="inline-flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-full bg-brand-50 text-brand-800 self-start shrink-0">
+        <%- include('../partials/icon', { name: 'db', cls: 'w-4 h-4' }) %>
+        <%= (knowledge && knowledge.total) || 0 %> GTIN
+      </span>
+    </div>
+
+    <div class="grid grid-cols-3 gap-2.5 bg-stone-50 border border-stone-200 rounded-lg p-3.5 text-xs">
+      <div class="min-w-0">
+        <p class="text-stone-400 font-semibold">Total</p>
+        <p class="font-extrabold text-lg text-stone-800 mt-0.5 tabular-nums"><%= (knowledge && knowledge.total) || 0 %></p>
+      </div>
+      <div class="min-w-0">
+        <p class="text-stone-400 font-semibold">Terverifikasi</p>
+        <p class="font-extrabold text-lg text-emerald-700 mt-0.5 tabular-nums"><%= (knowledge && knowledge.verified) || 0 %></p>
+      </div>
+      <div class="min-w-0">
+        <p class="text-stone-400 font-semibold">Perlu review</p>
+        <p class="font-extrabold text-lg text-amber-700 mt-0.5 tabular-nums"><%= (knowledge && knowledge.needsReview) || 0 %></p>
+      </div>
+    </div>
+
+    <form method="POST" action="/settings/knowledge" class="space-y-2.5">
+      <label class="flex items-start gap-2.5 bg-stone-50 border border-stone-200 rounded-lg px-3 py-2.5 cursor-pointer">
+        <input name="knowledgeAutofill" value="1" type="checkbox" class="mt-0.5 h-4 w-4 accent-emerald-700 shrink-0" <%= !setting || setting.knowledgeAutofill !== false ? 'checked' : '' %> />
+        <span>
+          <span class="block text-sm font-semibold text-stone-800">Autofill nama &amp; brand saat scan</span>
+          <span class="block text-xs text-stone-500 mt-0.5">GTIN tetap terisi walau autofill dimatikan.</span>
+        </span>
+      </label>
+      <label class="flex items-start gap-2.5 bg-stone-50 border border-stone-200 rounded-lg px-3 py-2.5 cursor-pointer">
+        <input name="knowledgeLearn" value="1" type="checkbox" class="mt-0.5 h-4 w-4 accent-emerald-700 shrink-0" <%= !setting || setting.knowledgeLearn !== false ? 'checked' : '' %> />
+        <span>
+          <span class="block text-sm font-semibold text-stone-800">Simpan koreksi dari Add Product</span>
+          <span class="block text-xs text-stone-500 mt-0.5">Nama/brand yang disimpan menggantikan baris knowledge untuk GTIN tersebut.</span>
+        </span>
+      </label>
+      <button class="btn btn-brand">Simpan pengaturan master</button>
+    </form>
+
+    <div class="border-t border-stone-100 pt-4 space-y-3">
+      <div>
+        <p class="font-bold text-sm text-stone-900">Import / export CSV</p>
+        <p class="text-xs text-stone-500 mt-0.5">Format seed: <code class="font-mono text-[11px]">gtin,brand,name</code>. Export seed bisa dipakai sebagai master baru di warung lain.</p>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-3">
+        <div class="field">
+          <label for="knowledgeFile">File CSV</label>
+          <input id="knowledgeFile" type="file" accept=".csv,text/csv" class="input !py-2" />
+        </div>
+        <div class="field">
+          <label for="knowledgeMode">Mode merge</label>
+          <select id="knowledgeMode" class="input">
+            <option value="insert-only">Insert only — lewati GTIN yang sudah ada</option>
+            <option value="update-unverified" selected>Update yang belum terverifikasi</option>
+            <option value="overwrite-all">Overwrite semua — termasuk yang terverifikasi</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="knowledgeImportBtn" class="btn btn-brand">Import CSV</button>
+        <a href="/api/knowledge/export.csv" class="btn btn-ghost">Export seed</a>
+        <a href="/api/knowledge/export.csv?full=1" class="btn btn-ghost">Export lengkap</a>
+      </div>
+      <p id="knowledgeImportResult" class="text-xs text-stone-500"></p>
+      <p class="hint">Import besar (80 ribu+ baris) bisa memakan waktu beberapa detik. Jangan tutup halaman sampai selesai.</p>
+    </div>
+  </div>
+
+  <%
+    const ds = device && device.state ? device.state : {};
+    const modeNow = ds.mode || 'hold';
+  %>
+  <div class="card p-5 sm:p-6 space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+      <div>
+        <p class="font-bold text-sm text-stone-900">Perangkat scan ESP32</p>
+        <p class="text-xs text-stone-500 mt-0.5">Atur mode scan dan validasi barcode. Perubahan dikirim ke alat dan disimpan di NVS, jadi tetap dipakai setelah reboot.</p>
+      </div>
+      <span class="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full bg-stone-100 text-stone-600 self-start shrink-0">
+        <span id="deviceStateDot" class="dot <%= device.online ? 'bg-emerald-500 animate-pulse' : device.connected ? 'bg-rose-400' : 'bg-stone-300' %>"></span>
+        <span id="deviceStateText" class="<%= device.online ? 'text-emerald-700' : device.connected ? 'text-rose-700' : 'text-stone-500' %> font-bold"><%= device.online ? 'Online' : device.connected ? 'Offline' : 'Broker web offline' %></span>
+      </span>
+    </div>
+
+    <div class="grid sm:grid-cols-3 gap-2.5 bg-stone-50 border border-stone-200 rounded-lg p-3.5 text-xs">
+      <div class="min-w-0">
+        <p class="text-stone-400 font-semibold">ID alat</p>
+        <p id="deviceIdText" class="font-mono font-bold text-stone-800 mt-0.5 break-all"><%= ds.device || 'Menunggu data…' %></p>
+      </div>
+      <div class="min-w-0">
+        <p class="text-stone-400 font-semibold">Firmware</p>
+        <p id="deviceFwText" class="font-mono font-bold text-stone-800 mt-0.5"><%= ds.fw || '-' %></p>
+        <p class="text-stone-400 font-semibold mt-2">Mode aktif</p>
+        <p id="deviceModeNow" class="font-mono font-bold text-brand-700 mt-0.5 uppercase"><%= ds.mode || '-' %></p>
+      </div>
+      <div class="min-w-0">
+        <p class="text-stone-400 font-semibold">Jaringan</p>
+        <p class="font-mono font-bold text-stone-800 mt-0.5 break-all"><span id="deviceIpText"><%= ds.ip || '-' %></span> <span id="deviceRssiText" class="text-stone-500 font-semibold"><%= ds.rssi !== undefined && ds.rssi !== null ? ds.rssi + ' dBm' : '' %></span></p>
+      </div>
+    </div>
+
+    <form id="deviceConfigForm" class="space-y-4">
+      <div class="grid sm:grid-cols-2 gap-3.5">
+        <div class="field">
+          <label for="cfg_mode">Mode scan</label>
+          <select id="cfg_mode" name="mode" class="input">
+            <option value="continuous" <%= modeNow === 'continuous' ? 'selected' : '' %>>Continuous — scan terus-menerus</option>
+            <option value="hold" <%= modeNow === 'hold' ? 'selected' : '' %>>Hold — scan selama tombol ditahan</option>
+            <option value="latch" <%= modeNow === 'latch' ? 'selected' : '' %>>Latch — tap untuk mulai / berhenti</option>
+          </select>
+          <p class="hint">Double-click tombol pada alat juga mengganti mode tanpa membuka halaman ini.</p>
+        </div>
+
+        <div class="field">
+          <label>Validasi barcode</label>
+          <label class="flex items-start gap-2.5 bg-stone-50 border border-stone-200 rounded-lg px-3 py-2.5 cursor-pointer">
+            <input id="cfg_ean13" name="ean13Only" type="checkbox" class="mt-0.5 h-4 w-4 accent-emerald-700 shrink-0" <%= ds.ean13Only === false ? '' : 'checked' %> />
+            <span>
+              <span class="block text-sm font-semibold text-stone-800">Hanya EAN-13 valid</span>
+              <span class="block text-xs text-stone-500 mt-0.5">Barcode lain tetap tampil di LCD, tetapi tidak dikirim ke web.</span>
+            </span>
+          </label>
+        </div>
+
+        <div class="field">
+          <label for="cfg_read">Batas tunggu hasil scan (ms)</label>
+          <input id="cfg_read" name="readMs" type="number" min="300" max="5000" step="50" value="<%= ds.readMs || 1200 %>" class="input tabular-nums" />
+          <p class="hint">300–5000 ms. Waktu alat menunggu barcode terbaca setelah trigger.</p>
+        </div>
+
+        <div class="field">
+          <label for="cfg_gap">Jeda antar trigger (ms)</label>
+          <input id="cfg_gap" name="gapMs" type="number" min="50" max="2000" step="10" value="<%= ds.gapMs || 250 %>" class="input tabular-nums" />
+          <p class="hint">50–2000 ms. Jeda sebelum alat memicu scan berikutnya.</p>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row sm:items-center gap-3 pt-1 border-t border-stone-100">
+        <button type="submit" id="deviceSaveBtn" class="btn btn-brand w-full sm:w-auto">Simpan ke alat</button>
+        <span id="deviceConfigNote" class="text-xs text-stone-500"></span>
+      </div>
+    </form>
+
+    <p class="hint">Jika alat sedang offline, perintah tidak bisa dikirim. Nyalakan alat, tunggu status Online, lalu simpan lagi.</p>
+  </div>
+</main>
+</div>
+<%- include('../partials/scripts') %>
+<script>
+(function () {
+  const form = document.getElementById('deviceConfigForm');
+  if (!form) return;
+  const btn = document.getElementById('deviceSaveBtn');
+  const note = document.getElementById('deviceConfigNote');
+
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const mode = document.getElementById('cfg_mode').value;
+    const ean13Only = document.getElementById('cfg_ean13').checked;
+    const readMs = Number(document.getElementById('cfg_read').value);
+    const gapMs = Number(document.getElementById('cfg_gap').value);
+
+    if (!(readMs >= 300 && readMs <= 5000)) {
+      toast('Nilai tidak valid', 'Batas tunggu scan harus 300–5000 ms.', 'err');
+      return;
+    }
+    if (!(gapMs >= 50 && gapMs <= 2000)) {
+      toast('Nilai tidak valid', 'Jeda antar trigger harus 50–2000 ms.', 'err');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.classList.add('opacity-60');
+    note.textContent = 'Mengirim perintah ke alat…';
+    note.className = 'text-xs text-stone-500';
+
+    try {
+      const res = await fetch('/api/device/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode, ean13Only, readMs, gapMs }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Perintah gagal dikirim.');
+      window.__deviceConfigPending = true;
+      note.textContent = 'Perintah terkirim. Menunggu konfirmasi dari alat…';
+      note.className = 'text-xs font-semibold text-emerald-700';
+      toast('Perintah terkirim', 'Alat akan menyimpan konfigurasi ke NVS.');
+    } catch (err) {
+      note.textContent = err.message;
+      note.className = 'text-xs font-semibold text-rose-700';
+      toast('Gagal mengubah alat', err.message, 'err');
+    } finally {
+      btn.disabled = false;
+      btn.classList.remove('opacity-60');
+    }
+  });
+})();
+</script>
+<script>
+(function () {
+  const fileInput = document.getElementById('knowledgeFile');
+  const modeInput = document.getElementById('knowledgeMode');
+  const btn = document.getElementById('knowledgeImportBtn');
+  const result = document.getElementById('knowledgeImportResult');
+  if (!btn || !fileInput || !modeInput) return;
+
+  btn.addEventListener('click', async () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) {
+      toast('File belum dipilih', 'Pilih file CSV terlebih dahulu.', 'err');
+      return;
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      toast('File terlalu besar', 'Batas upload 50 MB.', 'err');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.classList.add('opacity-60');
+    result.textContent = 'Mengimpor ' + file.name + '… jangan tutup halaman.';
+    result.className = 'text-xs font-semibold text-stone-600';
+
+    try {
+      const text = await file.text();
+      const mode = modeInput.value;
+      const res = await fetch('/api/knowledge/import?mode=' + encodeURIComponent(mode), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/csv; charset=utf-8' },
+        body: text,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Import gagal.');
+      const summary = `Selesai: ${data.processed || 0} GTIN diproses — ${data.inserted || 0} baru, ${data.updated || 0} diperbarui, ${data.skipped || 0} dilewati, ${data.invalid || 0} tidak valid, ${data.duplicates || 0} duplikat.`;
+      result.textContent = summary;
+      result.className = 'text-xs font-semibold text-emerald-700';
+      toast('Import selesai', summary);
+      if (data.errors && data.errors.length) {
+        result.textContent += ' Contoh error: ' + data.errors[0];
+      }
+    } catch (err) {
+      result.textContent = err.message;
+      result.className = 'text-xs font-semibold text-rose-700';
+      toast('Import gagal', err.message, 'err');
+    } finally {
+      btn.disabled = false;
+      btn.classList.remove('opacity-60');
+    }
+  });
+})();
+</script>

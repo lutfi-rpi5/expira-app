@@ -1,0 +1,159 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "windows", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum AlarmScope {
+  ALL
+  CATEGORY
+  SUBCATEGORY
+  PRODUCT
+}
+
+enum AlarmUnit {
+  HARI
+  MINGGU
+  BULAN
+}
+
+enum NotifChannel {
+  WEB
+  PUSH
+  WA
+  TELEGRAM
+  DEVICE
+}
+
+model User {
+  id                  Int      @id @default(autoincrement())
+  username            String   @unique @db.VarChar(50)
+  passwordHash        String   @db.VarChar(255)
+  mustChangePassword  Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  alarms              Alarm[]
+}
+
+model Category {
+  id       Int        @id @default(autoincrement())
+  name     String     @db.VarChar(100)
+  icon     String     @default("lni-package") @db.VarChar(50)
+  color    String     @default("#6366f1") @db.VarChar(20)
+  parentId Int?
+  parent   Category?  @relation("SubCategory", fields: [parentId], references: [id], onDelete: Cascade)
+  children Category[] @relation("SubCategory")
+
+  products    Product[] @relation("ProductCategory")
+  subProducts Product[] @relation("ProductSubCategory")
+
+  alarmCategory    Alarm[] @relation("AlarmCategory")
+  alarmSubcategory Alarm[] @relation("AlarmSub")
+
+  @@index([parentId])
+}
+
+model Product {
+  id            Int      @id @default(autoincrement())
+  gtin          String   @db.VarChar(30)
+  name          String   @db.VarChar(150)
+  brand         String?  @db.VarChar(100)
+  categoryId    Int
+  category      Category @relation("ProductCategory", fields: [categoryId], references: [id], onDelete: Restrict)
+  subCategoryId Int?
+  subCategory   Category? @relation("ProductSubCategory", fields: [subCategoryId], references: [id], onDelete: SetNull)
+  batch         String   @db.VarChar(50)
+  expiryDate    DateTime @db.Date
+  quantity      Int      @default(0)
+  unit          String   @default("pcs") @db.VarChar(20)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  alarms        Alarm[]        @relation("AlarmProduct")
+  notifications Notification[]
+
+  @@unique([gtin, batch])
+  @@index([expiryDate])
+  @@index([categoryId])
+  @@index([gtin])
+}
+
+model Alarm {
+  id            Int        @id @default(autoincrement())
+  scope         AlarmScope @default(ALL)
+  categoryId    Int?
+  category      Category?  @relation("AlarmCategory", fields: [categoryId], references: [id], onDelete: Cascade)
+  subCategoryId Int?
+  subCategory   Category?  @relation("AlarmSub", fields: [subCategoryId], references: [id], onDelete: Cascade)
+  productId     Int?
+  product       Product?   @relation("AlarmProduct", fields: [productId], references: [id], onDelete: Cascade)
+  value         Int        @default(1)
+  unit          AlarmUnit  @default(BULAN)
+  isActive      Boolean    @default(true)
+  createdById   Int?
+  createdBy     User?      @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  notifications Notification[]
+}
+
+model Notification {
+  id        Int          @id @default(autoincrement())
+  productId Int?
+  product   Product?     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  alarmId   Int?
+  alarm     Alarm?       @relation(fields: [alarmId], references: [id], onDelete: SetNull)
+  title     String       @db.VarChar(200)
+  message   String       @db.Text
+  channel   NotifChannel @default(WEB)
+  isRead    Boolean      @default(false)
+  createdAt DateTime     @default(now())
+
+  @@index([isRead])
+  @@index([createdAt])
+}
+
+model IotScan {
+  id         Int      @id @default(autoincrement())
+  gtin       String   @db.VarChar(30)
+  batch      String?  @db.VarChar(50)
+  rawPayload Json?
+  source     String   @default("ESP32") @db.VarChar(20)
+  createdAt  DateTime @default(now())
+
+  @@index([gtin])
+  @@index([createdAt])
+}
+
+model Setting {
+  id                Int     @id @default(1)
+  storeName         String  @default("Warung Sembako Expira") @db.VarChar(150)
+  waToken           String? @db.VarChar(255)
+  waNumber          String? @db.VarChar(30)
+  telegramBotToken  String? @db.VarChar(255)
+  telegramChatId    String? @db.VarChar(100)
+  knowledgeAutofill Boolean @default(true)
+  knowledgeLearn    Boolean @default(true)
+  updatedAt         DateTime @updatedAt
+}
+
+/// Master katalog GTIN -> nama/brand. Dipakai untuk autofill Add Product dan
+/// diperbarui otomatis saat user menyimpan koreksi nama/brand.
+model ProductKnowledge {
+  id          Int      @id @default(autoincrement())
+  gtin        String   @unique @db.VarChar(14)
+  name        String   @db.VarChar(200)
+  brand       String?  @db.VarChar(100)
+  source      String   @default("manual") @db.VarChar(50)
+  confidence  Int      @default(0)
+  verified    Boolean  @default(false)
+  needsReview Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([name])
+  @@index([brand])
+}

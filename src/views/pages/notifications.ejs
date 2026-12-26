@@ -1,0 +1,44 @@
+<%- include('../partials/head', { title: 'Notifikasi' }) %>
+<%- include('../partials/sidebar', { active: 'notifications', user }) %>
+<div class="lg:pl-[260px] min-h-screen flex flex-col">
+<%- include('../partials/navbar', { title: 'Notifikasi', subtitle: 'Peringatan produk mendekati kadaluarsa', user }) %>
+<main class="p-4 lg:p-6 max-w-5xl w-full mx-auto space-y-3.5">
+  <div class="flex flex-wrap gap-2">
+    <form method="POST" action="/notifications/read-all"><button class="btn btn-ghost">Tandai semua dibaca</button></form>
+    <button type="button" id="cekBtn" class="btn btn-brand"><%- include('../partials/icon', { name: 'refresh', cls: 'w-4 h-4' }) %> Periksa alarm sekarang</button>
+  </div>
+  <div class="space-y-2">
+  <% notifs.forEach(n => { %>
+    <div class="card p-4 flex gap-3 <%= n.isRead ? 'opacity-70' : '' %>">
+      <span class="w-10 h-10 rounded-lg <%= n.isRead ? 'bg-stone-100 text-stone-400' : 'bg-rose-50 text-rose-600' %> flex items-center justify-center shrink-0"><%- include('../partials/icon', { name: n.isRead ? 'bell' : 'alert', cls: 'w-5 h-5' }) %></span>
+      <div class="flex-1 min-w-0">
+        <p class="font-bold text-sm text-stone-900 leading-snug"><%= n.title %></p>
+        <p class="text-[13px] text-stone-600 mt-0.5 leading-snug"><%= n.message %></p>
+        <p class="text-[11px] text-stone-400 mt-1.5 tabular-nums"><%= new Date(n.createdAt).toLocaleString('id-ID') %></p>
+      </div>
+      <% if (!n.isRead) { %>
+      <form method="POST" action="/notifications/<%= n.id %>/read" class="shrink-0"><button class="text-xs font-bold text-brand-700 hover:underline whitespace-nowrap">Tandai dibaca</button></form>
+      <% } %>
+    </div>
+  <% }) %>
+  <% if (!notifs.length) { %>
+  <div class="card p-8 text-center">
+    <p class="font-bold text-sm text-stone-700">Belum ada notifikasi</p>
+    <p class="text-xs text-stone-500 mt-1">Pengiriman ke WA / Telegram disiapkan di menu Setting. Kolom tokennya sudah tersedia.</p>
+  </div>
+  <% } %>
+  </div>
+</main>
+</div>
+<%- include('../partials/scripts') %>
+<script>
+document.getElementById('cekBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('cekBtn');
+  btn.disabled = true; btn.classList.add('opacity-60');
+  try {
+    const j = await fetch('/api/cron/check', { method: 'POST' }).then(r => r.json());
+    toast('Pemeriksaan selesai', j.triggered + ' produk masuk batas alarm.');
+    setTimeout(() => location.reload(), 1200);
+  } catch (e) { toast('Gagal memeriksa', 'Coba lagi sesaat lagi.', 'err'); btn.disabled = false; btn.classList.remove('opacity-60'); }
+});
+</script>
