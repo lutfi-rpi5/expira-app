@@ -136,6 +136,7 @@ MQTT_URL="mqtt://broker.avisha.id"
 MQTT_USERNAME="ISI_USERNAME_MQTT"
 MQTT_PASSWORD="ISI_PASSWORD_MQTT"
 MQTT_TOPIC_BASE=""
+MQTT_TOPIC_BASE_PUB=""
 ```
 
 Generate secret:
@@ -387,6 +388,22 @@ Catatan penting:
 - Jangan menjalankan aplikasi web yang sama di laptop development bersamaan dengan production jika memakai broker MQTT dan topik yang sama.
 - Setelah update, cek `journalctl -u expira -n 50 --no-pager` dan buka `https://tokoraihan.cloud`.
 - Expira memakai session in-memory, sehingga restart service membuat user harus login ulang.
+
+## 8A. Testing Development Tanpa Mengganggu Production
+
+ESP32 tetap memakai topik production dan tidak perlu di-upload ulang. Web dev cukup diarahkan membaca topik production tetapi mempublikasikan `notify`/`cmd` ke prefix dev.
+
+Di `.env` laptop development:
+
+```env
+MQTT_TOPIC_BASE=""
+MQTT_TOPIC_BASE_PUB="lutfiianendiPertamina/dev-expira"
+```
+
+Hasil:
+- Subscribe `scan`/`status`/`state` tetap ke topik production sehingga dev menerima data perangkat asli.
+- Publish `notify`/`cmd` dari dev masuk ke `lutfiianendiPertamina/dev-expira/...` sehingga tidak memengaruhi perangkat production.
+- Di VPS production, `MQTT_TOPIC_BASE_PUB` dibiarkan kosong sehingga publish memakai prefix yang sama dengan production.
 
 ## 9. Troubleshooting
 

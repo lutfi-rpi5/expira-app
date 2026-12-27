@@ -85,7 +85,7 @@ const PORT = process.env.PORT || 3005;
 server.listen(PORT, () => {
   console.log(`Expira jalan di http://localhost:${PORT}`);
   const mqttIdentity = getMqttIdentity();
-  console.log(`MQTT: ${process.env.MQTT_URL} | prefix=${mqttIdentity.base} | scan=${mqttIdentity.topics.scan}`);
+  console.log(`MQTT: ${process.env.MQTT_URL} | prefix=${mqttIdentity.base} | publish=${mqttIdentity.pubBase} | scan=${mqttIdentity.topics.scan}`);
 });
 
 // cek alarm tiap 5 menit + saat start (delay 10 dtk agar DB siap)

@@ -88,7 +88,7 @@ function initMqtt(prisma, io) {
     console.warn(`[MQTT] ${ignored.join(', ')} diabaikan. Topik otomatis dari MQTT_USERNAME/MQTT_TOPIC_BASE.`);
   }
   console.log(`[MQTT] connecting to ${url} (mqtt v${protocolVersion}, user=${identity.username || '-'})`);
-  console.log(`[MQTT] prefix topik: ${identity.base} | scan=${topics.scan}`);
+  console.log(`[MQTT] prefix topik: ${identity.base} | publish=${identity.pubBase} | scan=${topics.scan}`);
   client = mqtt.connect(url, opts);
 
   client.on('connect', (packet) => {
