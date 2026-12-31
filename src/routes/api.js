@@ -79,15 +79,10 @@ router.get('/device/status', guard, async (req, res) => {
 // Kirim konfigurasi ke ESP32 lewat topic cmd. Alat menyimpan ke NVS lalu
 // mengirim state terbaru sebagai konfirmasi.
 router.post('/device/config', guard, async (req, res) => {
-  const mode = String(req.body.mode || '').trim().toLowerCase();
   const ean13Only = req.body.ean13Only === true || req.body.ean13Only === 'true' || req.body.ean13Only === 'on';
   const readMs = Number.parseInt(req.body.readMs, 10);
   const gapMs = Number.parseInt(req.body.gapMs, 10);
 
-  const validModes = ['continuous', 'hold', 'latch'];
-  if (!validModes.includes(mode)) {
-    return res.status(400).json({ error: 'Mode scan harus continuous, hold, atau latch.' });
-  }
   if (!Number.isFinite(readMs) || readMs < 300 || readMs > 5000) {
     return res.status(400).json({ error: 'Batas tunggu scan harus 300–5000 ms.' });
   }
@@ -106,7 +101,7 @@ router.post('/device/config', guard, async (req, res) => {
     return res.status(503).json({ error: 'Service MQTT belum siap.' });
   }
 
-  const command = { type: 'set_config', mode, ean13Only, readMs, gapMs, source: 'web', ts: Date.now() };
+  const command = { type: 'set_config', ean13Only, readMs, gapMs, source: 'web', ts: Date.now() };
   if (status.state && status.state.device) command.device = status.state.device;
 
   try {

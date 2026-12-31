@@ -143,13 +143,15 @@
 
   <%
     const ds = device && device.state ? device.state : {};
-    const modeNow = ds.mode || 'hold';
+    const scannerNow = ds.scanning === true || ds.mode === 'scan'
+      ? 'SCAN'
+      : (ds.scanning === false || ds.mode === 'stop' ? 'STOP' : '-');
   %>
   <div class="card p-5 sm:p-6 space-y-4">
     <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
       <div>
         <p class="font-bold text-sm text-stone-900">Perangkat scan ESP32</p>
-        <p class="text-xs text-stone-500 mt-0.5">Atur mode scan dan validasi barcode. Perubahan dikirim ke alat dan disimpan di NVS, jadi tetap dipakai setelah reboot.</p>
+        <p class="text-xs text-stone-500 mt-0.5">Atur validasi barcode dan timing scan. Perubahan dikirim ke alat dan disimpan di NVS, jadi tetap dipakai setelah reboot. Double press tombol di alat untuk toggle SCAN/STOP; short press pindah halaman status; long press membuka menu konfigurasi.</p>
       </div>
       <span class="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full bg-stone-100 text-stone-600 self-start shrink-0">
         <span id="deviceStateDot" class="dot <%= device.online ? 'bg-emerald-500 animate-pulse' : device.connected ? 'bg-rose-400' : 'bg-stone-300' %>"></span>
@@ -165,8 +167,8 @@
       <div class="min-w-0">
         <p class="text-stone-400 font-semibold">Firmware</p>
         <p id="deviceFwText" class="font-mono font-bold text-stone-800 mt-0.5"><%= ds.fw || '-' %></p>
-        <p class="text-stone-400 font-semibold mt-2">Mode aktif</p>
-        <p id="deviceModeNow" class="font-mono font-bold text-brand-700 mt-0.5 uppercase"><%= ds.mode || '-' %></p>
+        <p class="text-stone-400 font-semibold mt-2">Status scanner</p>
+        <p id="deviceModeNow" class="font-mono font-bold text-brand-700 mt-0.5 uppercase"><%= scannerNow %></p>
       </div>
       <div class="min-w-0">
         <p class="text-stone-400 font-semibold">Jaringan</p>
@@ -176,16 +178,6 @@
 
     <form id="deviceConfigForm" class="space-y-4">
       <div class="grid sm:grid-cols-2 gap-3.5">
-        <div class="field">
-          <label for="cfg_mode">Mode scan</label>
-          <select id="cfg_mode" name="mode" class="input">
-            <option value="continuous" <%= modeNow === 'continuous' ? 'selected' : '' %>>Continuous — scan terus-menerus</option>
-            <option value="hold" <%= modeNow === 'hold' ? 'selected' : '' %>>Hold — scan selama tombol ditahan</option>
-            <option value="latch" <%= modeNow === 'latch' ? 'selected' : '' %>>Latch — tap untuk mulai / berhenti</option>
-          </select>
-          <p class="hint">Double-click tombol pada alat juga mengganti mode tanpa membuka halaman ini.</p>
-        </div>
-
         <div class="field">
           <label>Validasi barcode</label>
           <label class="flex items-start gap-2.5 bg-stone-50 border border-stone-200 rounded-lg px-3 py-2.5 cursor-pointer">
@@ -230,7 +222,6 @@
 
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
-    const mode = document.getElementById('cfg_mode').value;
     const ean13Only = document.getElementById('cfg_ean13').checked;
     const readMs = Number(document.getElementById('cfg_read').value);
     const gapMs = Number(document.getElementById('cfg_gap').value);
@@ -253,7 +244,7 @@
       const res = await fetch('/api/device/config', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode, ean13Only, readMs, gapMs }),
+        body: JSON.stringify({ ean13Only, readMs, gapMs }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Perintah gagal dikirim.');

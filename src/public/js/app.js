@@ -119,7 +119,10 @@
     setText('deviceFwText', state.fw);
     setText('deviceIpText', state.ip);
     setText('deviceRssiText', state.rssi !== undefined && state.rssi !== null ? state.rssi + ' dBm' : '');
-    setText('deviceModeNow', state.mode ? String(state.mode).toUpperCase() : '');
+    const scannerLabel = state.scanning !== undefined
+      ? (state.scanning ? 'SCAN' : 'STOP')
+      : (state.mode ? String(state.mode).toUpperCase() : '');
+    setText('deviceModeNow', scannerLabel);
 
     const setValue = (id, value) => {
       const el = document.getElementById(id);
@@ -128,7 +131,6 @@
       if (el.type === 'checkbox') el.checked = !!value;
       else el.value = value;
     };
-    setValue('cfg_mode', state.mode);
     setValue('cfg_ean13', state.ean13Only);
     setValue('cfg_read', state.readMs);
     setValue('cfg_gap', state.gapMs);
