@@ -8,6 +8,10 @@ const { normalizeGtin } = require('../utils/gtin');
 const {
   lookupKnowledge, learnKnowledge, knowledgeStats,
 } = require('../services/knowledge');
+const {
+  getTelegramView, parseChatIds, rawChatIdTokens, encryptBotToken,
+  sendTestTelegram, buildTestMessage, MAX_CHAT_IDS,
+} = require('../services/telegram');
 
 const router = express.Router();
 
@@ -248,15 +252,17 @@ router.post('/notifications/:id/read', requireLogin, async (req, res) => {
 
 // ---------- Settings (wajib ganti kredensial) ----------
 router.get('/settings', requireLogin, async (req, res) => {
-  const [setting, me, knowledge] = await Promise.all([
+  const [setting, me, knowledge, telegram] = await Promise.all([
     prisma.setting.findUnique({ where: { id: 1 } }),
     prisma.user.findUnique({ where: { id: req.session.user.id } }),
     knowledgeStats(prisma),
+    getTelegramView(prisma),
   ]);
   res.render('pages/settings', {
     user: req.session.user, setting, mustChange: me.mustChangePassword,
     force: req.query.force === '1', success: req.query.ok || null, error: null,
-    device: getDeviceView(), knowledge,
+    telegramResult: req.query.telegram || null,
+    device: getDeviceView(), knowledge, telegram,
   });
 });
 
@@ -277,14 +283,76 @@ router.post('/settings/account', requireLogin, async (req, res) => {
     res.redirect('/settings?ok=akun');
   } catch (e) {
     const setting = await prisma.setting.findUnique({ where: { id: 1 } });
-    res.render('pages/settings', { user: req.session.user, setting, mustChange: true, force: false, success: null, error: e.message, device: getDeviceView() });
+    const telegram = await getTelegramView(prisma);
+    res.render('pages/settings', { user: req.session.user, setting, mustChange: true, force: false, success: null, error: e.message, telegramResult: null, device: getDeviceView(), telegram });
   }
 });
 
 router.post('/settings/store', requireLogin, async (req, res) => {
-  const { storeName, waToken, waNumber, telegramBotToken, telegramChatId } = req.body;
-  await prisma.setting.update({ where: { id: 1 }, data: { storeName, waToken: waToken || null, waNumber: waNumber || null, telegramBotToken: telegramBotToken || null, telegramChatId: telegramChatId || null } }).catch(() => {});
+  const { storeName, waToken, waNumber } = req.body;
+  await prisma.setting.update({ where: { id: 1 }, data: { storeName, waToken: waToken || null, waNumber: waNumber || null } }).catch(() => {});
   res.redirect('/settings?ok=toko');
+});
+
+// ---------- Telegram (multi chat ID + tes kirim) ----------
+router.post('/settings/telegram', requireLogin, async (req, res) => {
+  try {
+    const existing = await prisma.setting.findUnique({ where: { id: 1 } });
+    const rawTokens = rawChatIdTokens(req.body.chatIds);
+    const chatIds = parseChatIds(req.body.chatIds);
+    const hasInvalid = rawTokens.some((token) => parseChatIds(token).length === 0);
+    if (hasInvalid || chatIds.length > MAX_CHAT_IDS) {
+      return res.redirect(302, '/settings?telegram=invalid');
+    }
+
+    const token = String(req.body.token || '').trim();
+    if (token.length > 200) return res.redirect(302, '/settings?telegram=invalid');
+    const enabled = req.body.enabled === 'on' || req.body.enabled === '1' || req.body.enabled === 'true';
+    const clearToken = req.body.clearToken === 'on' || req.body.clearToken === '1' || req.body.clearToken === 'true';
+
+    let botToken = existing ? existing.telegramBotToken : null;
+    if (token) {
+      try {
+        botToken = encryptBotToken(token);
+      } catch {
+        return res.redirect(302, '/settings?telegram=invalid');
+      }
+    } else if (clearToken) {
+      botToken = null;
+    } else if (botToken && !String(botToken).startsWith('v1.')) {
+      // Migrasi token plaintext lama ke bentuk terenkripsi saat disimpan ulang.
+      try { botToken = encryptBotToken(botToken); } catch { /* biarkan apa adanya */ }
+    }
+
+    const data = {
+      telegramEnabled: enabled,
+      telegramBotToken: botToken,
+      telegramChatIds: chatIds,
+      telegramChatId: null,
+      telegramLastError: null,
+    };
+    await prisma.setting.upsert({
+      where: { id: 1 },
+      update: data,
+      create: { id: 1, storeName: 'Warung Sembako Expira', ...data },
+    });
+    res.redirect(302, '/settings?ok=telegram');
+  } catch (e) {
+    console.error('[telegram] simpan pengaturan gagal:', e.message);
+    res.redirect(302, '/settings?telegram=fail');
+  }
+});
+
+router.post('/settings/telegram/test', requireLogin, async (req, res) => {
+  try {
+    const setting = await prisma.setting.findUnique({ where: { id: 1 } });
+    if (!setting) return res.redirect(302, '/settings?telegram=fail');
+    const result = await sendTestTelegram(prisma, buildTestMessage({ storeName: setting.storeName }));
+    return res.redirect(302, `/settings?telegram=${result.failed > 0 ? 'partial' : 'ok'}`);
+  } catch (e) {
+    console.error('[telegram] tes gagal:', e.message);
+    return res.redirect(302, '/settings?telegram=fail');
+  }
 });
 
 router.post('/settings/knowledge', requireLogin, async (req, res) => {

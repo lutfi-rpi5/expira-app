@@ -129,15 +129,19 @@ model IotScan {
 }
 
 model Setting {
-  id                Int     @id @default(1)
-  storeName         String  @default("Warung Sembako Expira") @db.VarChar(150)
-  waToken           String? @db.VarChar(255)
-  waNumber          String? @db.VarChar(30)
-  telegramBotToken  String? @db.VarChar(255)
-  telegramChatId    String? @db.VarChar(100)
-  knowledgeAutofill Boolean @default(true)
-  knowledgeLearn    Boolean @default(true)
-  updatedAt         DateTime @updatedAt
+  id                 Int       @id @default(1)
+  storeName          String    @default("Warung Sembako Expira") @db.VarChar(150)
+  waToken            String?   @db.VarChar(255)
+  waNumber           String?   @db.VarChar(30)
+  telegramBotToken   String?   @db.VarChar(255)
+  telegramChatId     String?   @db.VarChar(100)
+  telegramEnabled    Boolean   @default(false)
+  telegramChatIds    Json?
+  telegramLastTestAt DateTime?
+  telegramLastError  String?   @db.Text
+  knowledgeAutofill  Boolean   @default(true)
+  knowledgeLearn     Boolean   @default(true)
+  updatedAt          DateTime  @updatedAt
 }
 
 /// Master katalog GTIN -> nama/brand. Dipakai untuk autofill Add Product dan

@@ -1,5 +1,6 @@
 const { thresholdDays, daysToExpiry, productMatchesAlarm, isTriggered } = require('../utils/expiry');
 const { getMqttIdentity } = require('../config/mqttTopics');
+const { sendTelegramNotification } = require('./telegram');
 
 async function evaluateAlarms(prisma, io = null, mqttClient = null) {
   const alarms = await prisma.alarm.findMany({ where: { isActive: true }, include: { category: true, subCategory: true, product: true } });
@@ -35,6 +36,12 @@ async function evaluateAlarms(prisma, io = null, mqttClient = null) {
         if (mqttClient && mqttClient.connected) {
           mqttClient.publish(topicNotify, JSON.stringify({ product: p.name, gtin: p.gtin, batch: p.batch, sisaHari: sisa, alarm: label }), { qos: 0, retain: false });
         }
+        // Kirim ke Telegram (multi chat ID) tanpa menahan siklus alarm check.
+        sendTelegramNotification(prisma, {
+          product: p,
+          alarmLabel: `${label} ${a.value} ${a.unit}`,
+          sisaHari: sisa,
+        }).catch((err) => console.error('[telegram] gagal kirim notifikasi:', err.message));
       }
     }
   }
