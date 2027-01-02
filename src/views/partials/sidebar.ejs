@@ -1,10 +1,21 @@
+<%
+  const brand = (typeof branding !== 'undefined' && branding)
+    ? branding
+    : { name: 'Expira', initial: 'E', logoUrl: null };
+%>
 <div id="sidebarOverlay" class="fixed inset-0 bg-black/50 z-30 hidden lg:hidden"></div>
 
 <aside id="sidebar" class="fixed top-0 left-0 h-full w-[260px] bg-white border-r border-stone-200 z-40 flex flex-col transition-transform duration-300 -translate-x-full lg:translate-x-0">
   <div class="flex items-center gap-3 px-5 h-16 border-b border-stone-100">
-    <div class="w-10 h-10 rounded-lg bg-brand-700 flex items-center justify-center text-white text-xl font-extrabold">E</div>
-    <div>
-      <p class="font-extrabold text-lg leading-none text-stone-900">Expira</p>
+    <% if (brand.logoUrl) { %>
+    <div class="w-10 h-10 rounded-lg overflow-hidden bg-white border border-stone-200 shrink-0">
+      <img src="<%= brand.logoUrl %>" alt="<%= brand.name %>" class="w-full h-full object-cover" />
+    </div>
+    <% } else { %>
+    <div class="w-10 h-10 rounded-lg bg-brand-700 flex items-center justify-center text-white text-xl font-extrabold shrink-0"><%= brand.initial %></div>
+    <% } %>
+    <div class="min-w-0">
+      <p class="font-extrabold text-lg leading-none text-stone-900 truncate" title="<%= brand.name %>"><%= brand.name %></p>
       <p class="text-[11px] text-stone-500 leading-none mt-1">Peringatan kadaluarsa warung</p>
     </div>
   </div>

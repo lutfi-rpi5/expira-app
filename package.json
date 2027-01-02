@@ -16,7 +16,13 @@
     "test": "node --test",
     "mqtt-check": "node src/utils/mqtt-check.js"
   },
-  "keywords": ["iot", "expiry", "umkm", "esp32", "mqtt"],
+  "keywords": [
+    "iot",
+    "expiry",
+    "umkm",
+    "esp32",
+    "mqtt"
+  ],
   "author": "Muhammad Lutfi Nur Anendi",
   "license": "ISC",
   "dependencies": {
@@ -28,6 +34,8 @@
     "express": "^4.21.1",
     "express-session": "^1.18.1",
     "mqtt": "^5.10.1",
+    "multer": "^2.5.0",
+    "sharp": "^0.35.6",
     "socket.io": "^4.8.0"
   },
   "devDependencies": {

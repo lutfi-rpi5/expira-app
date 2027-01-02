@@ -139,6 +139,10 @@ model Setting {
   telegramChatIds    Json?
   telegramLastTestAt DateTime?
   telegramLastError  String?   @db.Text
+  displayName        String?   @db.VarChar(100)
+  themeAccent        String?   @db.VarChar(30)
+  logoPath           String?   @db.VarChar(255)
+  logoUpdatedAt      DateTime?
   knowledgeAutofill  Boolean   @default(true)
   knowledgeLearn     Boolean   @default(true)
   updatedAt          DateTime  @updatedAt

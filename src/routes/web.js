@@ -1,5 +1,6 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
+const multer = require('multer');
 const prisma = require('../config/prisma');
 const { requireLogin } = require('../middleware/auth');
 const { daysToExpiry, thresholdDays } = require('../utils/expiry');
@@ -12,8 +13,15 @@ const {
   getTelegramView, parseChatIds, rawChatIdTokens, encryptBotToken,
   sendTestTelegram, buildTestMessage, MAX_CHAT_IDS,
 } = require('../services/telegram');
+const {
+  isValidTheme, saveBrandLogo, removeBrandLogoFile, MAX_LOGO_BYTES,
+} = require('../services/branding');
 
 const router = express.Router();
+const brandingUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_LOGO_BYTES, files: 1 },
+});
 
 // Data perangkat yang dipakai halaman Setting. Nilai awal diambil dari cache
 // MQTT; setelah halaman terbuka, perubahan realtime datang lewat Socket.io.
@@ -262,6 +270,7 @@ router.get('/settings', requireLogin, async (req, res) => {
     user: req.session.user, setting, mustChange: me.mustChangePassword,
     force: req.query.force === '1', success: req.query.ok || null, error: null,
     telegramResult: req.query.telegram || null,
+    brandingResult: req.query.branding || null,
     device: getDeviceView(), knowledge, telegram,
   });
 });
@@ -284,7 +293,7 @@ router.post('/settings/account', requireLogin, async (req, res) => {
   } catch (e) {
     const setting = await prisma.setting.findUnique({ where: { id: 1 } });
     const telegram = await getTelegramView(prisma);
-    res.render('pages/settings', { user: req.session.user, setting, mustChange: true, force: false, success: null, error: e.message, telegramResult: null, device: getDeviceView(), telegram });
+    res.render('pages/settings', { user: req.session.user, setting, mustChange: true, force: false, success: null, error: e.message, telegramResult: null, brandingResult: null, device: getDeviceView(), telegram });
   }
 });
 
@@ -352,6 +361,57 @@ router.post('/settings/telegram/test', requireLogin, async (req, res) => {
   } catch (e) {
     console.error('[telegram] tes gagal:', e.message);
     return res.redirect(302, '/settings?telegram=fail');
+  }
+});
+
+// ---------- Branding: logo, nama tampilan, aksen tema ----------
+router.post('/settings/branding', requireLogin, (req, res, next) => {
+  brandingUpload.single('logo')(req, res, (err) => {
+    if (err) {
+      console.error('[branding] upload logo gagal:', err.message);
+      return res.redirect(302, '/settings?branding=invalid');
+    }
+    next();
+  });
+}, async (req, res) => {
+  try {
+    const existing = await prisma.setting.findUnique({ where: { id: 1 } });
+    const displayName = String(req.body.displayName || '').trim().slice(0, 60);
+    const themeAccent = String(req.body.themeAccent || '').trim().toLowerCase();
+    if (!isValidTheme(themeAccent)) {
+      return res.redirect(302, '/settings?branding=invalid');
+    }
+    const removeLogo = req.body.removeLogo === '1' || req.body.removeLogo === 'on' || req.body.removeLogo === 'true';
+
+    let logoPath = existing ? existing.logoPath : null;
+    let logoUpdatedAt = existing ? existing.logoUpdatedAt : null;
+
+    if (req.file && req.file.buffer && req.file.buffer.length > 0) {
+      const saved = await saveBrandLogo(req.file.buffer);
+      if (existing && existing.logoPath) removeBrandLogoFile(existing.logoPath);
+      logoPath = saved;
+      logoUpdatedAt = new Date();
+    } else if (removeLogo) {
+      if (existing && existing.logoPath) removeBrandLogoFile(existing.logoPath);
+      logoPath = null;
+      logoUpdatedAt = null;
+    }
+
+    const data = {
+      displayName: displayName || null,
+      themeAccent,
+      logoPath,
+      logoUpdatedAt,
+    };
+    await prisma.setting.upsert({
+      where: { id: 1 },
+      update: data,
+      create: { id: 1, storeName: 'Warung Sembako Expira', ...data },
+    });
+    return res.redirect(302, '/settings?ok=branding');
+  } catch (e) {
+    console.error('[branding] simpan gagal:', e.message);
+    return res.redirect(302, '/settings?branding=invalid');
   }
 });
 

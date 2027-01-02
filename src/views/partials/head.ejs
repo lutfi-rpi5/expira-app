@@ -1,9 +1,17 @@
-<!DOCTYPE html>
-<html lang="id">
+<%
+  const brand = (typeof branding !== 'undefined' && branding)
+    ? branding
+    : { name: 'Expira', accent: 'emerald', initial: 'E', logoUrl: null };
+  const faviconFallback = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23047857'/%3E%3Ctext x='32' y='44' font-family='sans-serif' font-size='36' font-weight='bold' fill='white' text-anchor='middle'%3E"
+    + encodeURIComponent(brand.initial || 'E')
+    + "%3C/text%3E%3C/svg%3E";
+  const faviconHref = brand.logoUrl || faviconFallback;
+%><!DOCTYPE html>
+<html lang="id" data-accent="<%= brand.accent || 'emerald' %>">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title><%= typeof title !== 'undefined' ? title + ' | Expira' : 'Expira - Sistem Peringatan Kadaluarsa' %></title>
+<title><%= typeof title !== 'undefined' ? title + ' | ' + brand.name : brand.name + ' - Sistem Peringatan Kadaluarsa' %></title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
@@ -13,13 +21,21 @@ tailwind.config = {
   theme: {
     extend: {
       fontFamily: { sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'] },
-      colors: { brand: { 50:'#ecfdf5', 100:'#d1fae5', 600:'#059669', 700:'#047857', 800:'#065f46' } }
+      colors: {
+        brand: {
+          50: 'rgb(var(--brand-50) / <alpha-value>)',
+          100: 'rgb(var(--brand-100) / <alpha-value>)',
+          600: 'rgb(var(--brand-600) / <alpha-value>)',
+          700: 'rgb(var(--brand-700) / <alpha-value>)',
+          800: 'rgb(var(--brand-800) / <alpha-value>)'
+        }
+      }
     }
   }
 };
 </script>
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css" />
-<link rel="stylesheet" href="/css/custom.css?v=20261104a" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23047857'/%3E%3Ctext x='32' y='44' font-family='sans-serif' font-size='36' font-weight='bold' fill='white' text-anchor='middle'%3EE%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="/css/custom.css?v=20270102a" />
+<link rel="icon" type="<%= brand.logoUrl ? 'image/png' : 'image/svg+xml' %>" href="<%= faviconHref %>" />
 </head>
 <body class="bg-stone-100 text-stone-800 antialiased">

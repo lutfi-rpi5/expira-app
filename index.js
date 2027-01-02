@@ -13,6 +13,7 @@ const { initMqtt } = require('./src/services/mqtt');
 const { evaluateAlarms } = require('./src/services/alarmCheck');
 const { getMqttIdentity } = require('./src/config/mqttTopics');
 const { SCAN_ROOM } = require('./src/config/realtime');
+const { getBranding } = require('./src/services/branding');
 
 const app = express();
 const server = http.createServer(app);
@@ -41,6 +42,17 @@ app.use(express.json({ limit: '2mb' }));
 app.use(express.text({ type: ['text/csv', 'text/plain', 'application/csv'], limit: '50mb' }));
 app.use(express.static(path.join(__dirname, 'src/public')));
 app.use(sessionMiddleware);
+
+// Branding (nama tampilan, logo, aksen tema) tersedia untuk semua view.
+app.use(async (req, res, next) => {
+  try {
+    const setting = await prisma.setting.findUnique({ where: { id: 1 } });
+    res.locals.branding = getBranding(setting);
+  } catch {
+    res.locals.branding = getBranding(null);
+  }
+  next();
+});
 
 // MQTT (ESP32 via broker MQTT)
 const mqttSvc = initMqtt(prisma, io);
