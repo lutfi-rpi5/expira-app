@@ -91,15 +91,15 @@
 
     <form method="POST" action="/settings/branding" enctype="multipart/form-data" class="space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-start gap-4">
-        <div class="w-16 h-16 rounded-xl overflow-hidden bg-white border border-stone-200 flex items-center justify-center shrink-0">
-          <% if (branding.logoUrl) { %>
-          <img id="brandLogoPreview" src="<%= branding.logoUrl %>" alt="Logo" class="w-full h-full object-cover" />
-          <span id="brandLogoFallback" class="hidden"></span>
-          <% } else { %>
-          <img id="brandLogoPreview" src="" alt="Logo" class="w-full h-full object-cover hidden" />
+        <% if (branding.logoUrl) { %>
+        <img id="brandLogoPreview" src="<%= branding.logoUrl %>" alt="Logo" class="w-16 h-16 rounded-xl object-cover shrink-0" />
+        <span id="brandLogoFallback" class="hidden"></span>
+        <% } else { %>
+        <div class="w-16 h-16 rounded-xl bg-brand-50 flex items-center justify-center shrink-0">
+          <img id="brandLogoPreview" src="" alt="Logo" class="w-16 h-16 rounded-xl object-cover hidden" />
           <span id="brandLogoFallback" class="text-2xl font-extrabold text-brand-700"><%= branding.initial %></span>
-          <% } %>
         </div>
+        <% } %>
         <div class="flex-1 min-w-0 space-y-2">
           <div class="field">
             <label for="brandLogoInput">Logo (JPG, PNG, SVG, WebP, GIF, dll)</label>

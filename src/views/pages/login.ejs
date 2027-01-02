@@ -9,9 +9,7 @@
     <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-7 sm:p-9">
       <div class="flex items-center gap-3">
         <% if (brand.logoUrl) { %>
-        <div class="w-12 h-12 rounded-xl overflow-hidden bg-white border border-stone-200 shrink-0">
-          <img src="<%= brand.logoUrl %>" alt="<%= brand.name %>" class="w-full h-full object-cover" />
-        </div>
+        <img src="<%= brand.logoUrl %>" alt="<%= brand.name %>" class="w-12 h-12 rounded-xl object-cover shrink-0" />
         <% } else { %>
         <div class="w-12 h-12 rounded-xl bg-brand-700 flex items-center justify-center text-white text-2xl font-extrabold shrink-0"><%= brand.initial %></div>
         <% } %>

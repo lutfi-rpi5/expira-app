@@ -8,9 +8,7 @@
 <aside id="sidebar" class="fixed top-0 left-0 h-full w-[260px] bg-white border-r border-stone-200 z-40 flex flex-col transition-transform duration-300 -translate-x-full lg:translate-x-0">
   <div class="flex items-center gap-3 px-5 h-16 border-b border-stone-100">
     <% if (brand.logoUrl) { %>
-    <div class="w-10 h-10 rounded-lg overflow-hidden bg-white border border-stone-200 shrink-0">
-      <img src="<%= brand.logoUrl %>" alt="<%= brand.name %>" class="w-full h-full object-cover" />
-    </div>
+    <img src="<%= brand.logoUrl %>" alt="<%= brand.name %>" class="w-10 h-10 rounded-lg object-cover shrink-0" />
     <% } else { %>
     <div class="w-10 h-10 rounded-lg bg-brand-700 flex items-center justify-center text-white text-xl font-extrabold shrink-0"><%= brand.initial %></div>
     <% } %>
